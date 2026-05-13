@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>MamaTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #F5F5F7;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      max-width: 400px;
+      width: 100%;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      border-radius: 36px;
+      padding: 28px 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.04), 0 2px 10px rgba(0,0,0,0.02);
+      border: 1px solid rgba(255,255,255,0.6);
+      margin-bottom: 30px;
+    }
+    .overlay {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(245,245,247,0.95);
+      backdrop-filter: blur(20px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity .4s;
+    }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+    .setup {
+      background: #ffffff; border: 1px solid #e5e5ea;
+      border-radius: 24px; padding: 3rem 2.5rem;
+      max-width: 400px; width: 100%; text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+    }
+    .setup h2 {
+      font-family: 'Bebas Neue', sans-serif; font-size: 3rem;
+      color: #ff6b8a; margin-bottom: .3rem;
+    }
+    .setup p { color: #8e8e93; font-size: 1rem; margin-bottom: 2rem; }
+    .setup label {
+      display: block; text-align: left;
+      font-family: 'DM Mono'; font-size: 0.75rem;
+      text-transform: uppercase; letter-spacing: .14em;
+      color: #8e8e93; margin-bottom: .5rem;
+    }
+    .setup input[type="date"] {
+      width: 100%; background: #f8f8fa;
+      border: 2px solid #e5e5ea; color: #1c1c1e;
+      padding: .8rem 1rem; border-radius: 10px;
+      font-size: 1rem; margin-bottom: 1.5rem;
+      transition: border .25s;
+    }
+    .setup input[type="date"]:focus { border-color: #ff6b8a; }
+    .setup .go {
+      width: 100%; font-family: 'Bebas Neue'; font-size: 1.3rem;
+      letter-spacing: .12em;
+      background: linear-gradient(135deg, #ff6b8a, #ff85a0);
+      color: #fff; padding: .9rem; border-radius: 10px;
+      border: none; cursor: pointer;
+      transition: transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 15px rgba(255,107,138,.3);
+    }
+    .setup .go:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,107,138,.4); }
+    .setup .go:active { transform: scale(.98); }
+    .setup .skip {
+      display: block; margin-top: 1rem;
+      font-family: 'DM Mono'; font-size: .78rem;
+      color: #8e8e93; text-decoration: underline;
+      cursor: pointer; background: none; border: none;
+    }
+
+    .daily-banner {
+      background: rgba(255,107,138,0.1);
+      border: 1px solid rgba(255,107,138,0.15);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #4a2c2c;
+      gap: 8px;
+    }
+    .daily-banner .banner-text { flex: 1; }
+    .daily-banner .banner-close {
+      background: none; border: none;
+      font-size: 16px; color: #8e8e93;
+      cursor: pointer; padding: 4px;
+      line-height: 1;
+    }
+
+    .greeting {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 500;
+      color: #ff6b8a;
+      margin-bottom: 16px;
+      letter-spacing: 0.2px;
+    }
+    .date-area {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .date-nav {
+      background: rgba(255,255,255,0.6); border: 1px solid #e5e5ea;
+      border-radius: 50%; width: 36px; height: 36px;
+      font-size: 18px; color: #8e8e93;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .date-nav:active { background: #f2f2f7; }
+    .date-main-wrapper {
+      display: flex; flex-direction: column; align-items: center;
+      cursor: pointer; position: relative;
+    }
+    .date-main {
+      font-size: 22px; font-weight: 600; color: #1c1c1e;
+      letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px;
+    }
+    .date-sub { font-size: 13px; color: #8e8e93; margin-top: 2px; }
+    input[type="date"].hidden-date {
+      position: absolute; opacity: 0; width: 100%; height: 100%; top: 0; left: 0; cursor: pointer;
+    }
+
+    .daily-summary {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: 12px; margin: 14px 0 12px;
+      font-size: 14px; font-weight: 500; color: #636366;
+      background: rgba(255,255,255,0.7); backdrop-filter: blur(10px);
+      padding: 10px 16px; border-radius: 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+      min-height: 42px;
+    }
+
+    .mood-section { margin-bottom: 16px; }
+    .mood-label {
+      font-family: 'DM Mono'; font-size: 13px;
+      color: #8e8e93; text-transform: uppercase;
+      letter-spacing: 0.12em; margin-bottom: 8px;
+    }
+    .mood-row { display: flex; gap: 10px; justify-content: center; }
+    .mood-btn {
+      background: rgba(255,255,255,0.6);
+      border: 1px solid #e5e5ea; border-radius: 16px;
+      width: 44px; height: 44px; font-size: 22px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all .2s;
+      backdrop-filter: blur(8px);
+    }
+    .mood-btn.selected {
+      background: rgba(255,107,138,0.15);
+      border-color: #ff6b8a;
+      box-shadow: 0 2px 8px rgba(255,107,138,0.2);
+    }
+
+    .buttons-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      margin-bottom: 16px;
+    }
+    .btn {
+      border: none; border-radius: 20px;
+      padding: 16px 4px; font-size: 15px; font-weight: 500;
+      color: #1c1c1e; background: rgba(255,255,255,0.75);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      transition: all 0.15s ease;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; backdrop-filter: blur(8px);
+    }
+    .btn:active { transform: scale(0.95); background: #f2f2f7; }
+    .btn .emoji { font-size: 28px; }
+    .btn .label { font-size: 13px; font-weight: 500; color: #636366; }
+
+    .stats-pills {
+      display: flex; gap: 8px; overflow-x: auto;
+      padding: 8px 0 12px; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .stats-pills::-webkit-scrollbar { display: none; }
+    .pill {
+      background: rgba(255,255,255,0.7); backdrop-filter: blur(8px);
+      border: 1px solid #e5e5ea; border-radius: 20px;
+      padding: 8px 14px; font-size: 13px; font-weight: 500;
+      color: #1c1c1e; white-space: nowrap; flex-shrink: 0;
+    }
+
+    .timeline {
+      max-height: 260px; overflow-y: auto;
+      border-radius: 20px; background: rgba(255,255,255,0.55);
+      backdrop-filter: blur(15px); padding: 8px;
+      margin-bottom: 16px; scroll-behavior: smooth;
+    }
+    .day-divider {
+      padding: 8px 10px 2px; color: #8e8e93;
+      font-size: 12px; font-weight: 500; letter-spacing: 0.3px;
+    }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 10px; background: rgba(255,255,255,0.7);
+      border-radius: 14px; margin-bottom: 4px;
+      font-size: 14px; color: #1c1c1e;
+    }
+    .log-item .event { display: flex; align-items: center; gap: 6px; }
+    .log-item .time { color: #8e8e93; font-size: 12px; }
+    .empty-message { color: #c7c7cc; text-align: center; padding: 22px; font-size: 13px; }
+
+    .note-section { margin-bottom: 12px; }
+    .note-label {
+      font-family: 'DM Mono'; font-size: 13px;
+      color: #8e8e93; text-transform: uppercase;
+      letter-spacing: 0.12em; margin-bottom: 6px;
+    }
+    .note-textarea {
+      width: 100%; background: rgba(255,255,255,0.7);
+      border: 1px solid #e5e5ea; border-radius: 16px;
+      padding: 12px; font-size: 14px; color: #1c1c1e;
+      font-family: 'Inter', sans-serif; resize: vertical;
+      backdrop-filter: blur(8px); transition: border .2s;
+      min-height: 80px; line-height: 1.5;
+    }
+    .note-textarea::placeholder { color: #c7c7cc; font-style: italic; }
+    .note-textarea:focus { border-color: #ff6b8a; outline: none; }
+
+    .clear-btn {
+      width: 100%; background: none; border: 1px solid #e5e5ea;
+      border-radius: 18px; padding: 14px; color: #8e8e93;
+      font-size: 14px; font-weight: 500; cursor: pointer;
+      transition: background 0.2s; margin-bottom: 8px;
+    }
+    .clear-btn:active { background: #f2f2f7; }
+
+    .joined-line, .branding-line {
+      text-align: center; font-size: 12px;
+      color: #c7c7cc; margin-top: 4px; letter-spacing: 0.3px;
+    }
+    .branding-line a { color: inherit; text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<div class="overlay" id="ov">
+  <div class="setup">
+    <h2>START DAY 1</h2>
+    <p>Enter your baby’s birth date — or the day you begin tracking.</p>
+    <label>Start Date</label>
+    <input type="date" id="sdInp">
+    <button class="go" id="goBtn">BEGIN</button>
+    <button class="skip" id="skipBtn">Track without a date</button>
+  </div>
+</div>
+
+<div class="card" id="app">
+  <div class="daily-banner" id="dailyBanner">
+    <span class="banner-text">reminder: you're doing an incredible job. seriously. 🌸</span>
+    <button class="banner-close" id="bannerClose">✕</button>
+  </div>
+
+  <div class="greeting" id="greetingEl"></div>
+
+  <div class="date-area">
+    <button class="date-nav" id="prevDayBtn">←</button>
+    <div class="date-main-wrapper" id="datePickerWrapper">
+      <div class="date-main">
+        <span id="dateDisplay">—</span>
+        <span style="font-size:18px; opacity:0.5;">📅</span>
+      </div>
+      <div class="date-sub" id="selectedDayLabel"></div>
+      <input type="date" class="hidden-date" id="hiddenDatePicker" />
+    </div>
+    <button class="date-nav" id="nextDayBtn">→</button>
+  </div>
+
+  <div class="daily-summary" id="dailySummary">—</div>
+
+  <div class="mood-section">
+    <div class="mood-label">how are you feeling right now?</div>
+    <div class="mood-row" id="moodRow">
+      <button class="mood-btn" data-mood="0">😔</button>
+      <button class="mood-btn" data-mood="1">😟</button>
+      <button class="mood-btn" data-mood="2">😐</button>
+      <button class="mood-btn" data-mood="3">🙂</button>
+      <button class="mood-btn" data-mood="4">😊</button>
+    </div>
+  </div>
+
+  <div class="buttons-grid">
+    <button class="btn" data-type="feeding" data-emoji="🤱" data-label="Fed">🤱 Fed</button>
+    <button class="btn" data-type="diaper" data-emoji="💧" data-label="Diaper">💧 Diaper</button>
+    <button class="btn" data-type="sleep" data-emoji="😴" data-label="Sleep">😴 Sleep</button>
+    <button class="btn" data-type="pump" data-emoji="🍼" data-label="Pump">🍼 Pump</button>
+    <button class="btn" data-type="medicine" data-emoji="💊" data-label="Meds">💊 Meds</button>
+    <button class="btn" data-type="growth" data-emoji="📏" data-label="Growth">📏 Growth</button>
+  </div>
+
+  <div class="stats-pills" id="statsPills"></div>
+
+  <div class="timeline" id="timeline"></div>
+
+  <div class="note-section">
+    <div class="note-label">Today's Note 🌸</div>
+    <textarea class="note-textarea" id="noteTextarea" placeholder="how are YOU feeling today, not the baby — you."></textarea>
+  </div>
+
+  <button class="clear-btn" id="clearBtn">Reset Everything</button>
+  <div class="joined-line" id="joinedLine"></div>
+  <div class="branding-line">made with 🤍 by <a href="#" target="_blank">Brandi Helps</a></div>
+</div>
+
+<script>
+  (() => {
+    const STORAGE = 'mamatrack_no_cal_v4';
+    const JOINED_KEY = 'mamatrack_joined_v4';
+    const MOOD_KEY = 'mamatrack_moods_v4';
+    const NOTES_KEY = 'mamatrack_notes_v4';
+    const BANNER_KEY = 'mamatrack_banner_dismissed_v4';
+    const GREETING_STORAGE = 'mamatrack_daily_greeting_v4';
+
+    const timelineEl = document.getElementById('timeline');
+    const clearBtn = document.getElementById('clearBtn');
+    const dailySummary = document.getElementById('dailySummary');
+    const dateDisplay = document.getElementById('dateDisplay');
+    const selectedDayLabel = document.getElementById('selectedDayLabel');
+    const prevDayBtn = document.getElementById('prevDayBtn');
+    const nextDayBtn = document.getElementById('nextDayBtn');
+    const hiddenDatePicker = document.getElementById('hiddenDatePicker');
+    const joinedLineEl = document.getElementById('joinedLine');
+    const overlay = document.getElementById('ov');
+    const sdInp = document.getElementById('sdInp');
+    const goBtn = document.getElementById('goBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const greetingEl = document.getElementById('greetingEl');
+    const moodRow = document.getElementById('moodRow');
+    const noteTextarea = document.getElementById('noteTextarea');
+    const statsPills = document.getElementById('statsPills');
+    const dailyBanner = document.getElementById('dailyBanner');
+    const bannerClose = document.getElementById('bannerClose');
+
+    let selectedDate = new Date();
+    selectedDate.setHours(0,0,0,0);
+
+    function loadLogs() { try { return JSON.parse(localStorage.getItem(STORAGE)) || []; } catch { return []; } }
+    function saveLogs(logs) { localStorage.setItem(STORAGE, JSON.stringify(logs)); }
+    function loadMoods() { try { return JSON.parse(localStorage.getItem(MOOD_KEY)) || {}; } catch { return {}; } }
+    function saveMoods(moods) { localStorage.setItem(MOOD_KEY, JSON.stringify(moods)); }
+    function loadNotes() { try { return JSON.parse(localStorage.getItem(NOTES_KEY)) || {}; } catch { return {}; } }
+    function saveNotes(notes) { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); }
+
+    function getJoinedDate() {
+      const s = localStorage.getItem(JOINED_KEY);
+      return s ? new Date(s) : new Date();
+    }
+    function formatJoined(date) {
+      return date.toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' });
+    }
+    function getDateKey(date) { return date.toLocaleDateString(); }
+
+    // Stable greeting
+    const greetings = {
+      morning: ['Good Morning, Queen 👑', 'Rise and shine, mama 🌅', 'A new day to love. you got this 💖'],
+      afternoon: ['Good Afternoon, Queen ☀️', 'Halfway through — keep glowing ✨', 'Sunshine and strength, mama ☀️'],
+      evening: ['Good Evening, Queen 🌆', 'Winding down with grace 💫', 'Evening calm. you’re doing amazing 🌙'],
+      night: ['Good Night, Queen 🌙', 'Rest now, you earned it 🌙', 'The night shift is real. you’ve got this 🌙']
+    };
+    function getTimePeriod(hour) {
+      if (hour >= 5 && hour < 12) return 'morning';
+      if (hour >= 12 && hour < 18) return 'afternoon';
+      if (hour >= 18 && hour < 22) return 'evening';
+      return 'night';
+    }
+    function getStoredGreeting() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GREETING_STORAGE));
+        if (saved && saved.date === new Date().toLocaleDateString() && saved.period === getTimePeriod(new Date().getHours())) return saved.text;
+      } catch(e) {}
+      return null;
+    }
+    function setStoredGreeting(text) {
+      localStorage.setItem(GREETING_STORAGE, JSON.stringify({ date: new Date().toLocaleDateString(), period: getTimePeriod(new Date().getHours()), text }));
+    }
+    function updateGreeting() {
+      const hour = new Date().getHours();
+      const period = getTimePeriod(hour);
+      const arr = greetings[period];
+      const existing = getStoredGreeting();
+      if (existing) { greetingEl.textContent = existing; return; }
+      const chosen = arr[Math.floor(Math.random() * arr.length)];
+      setStoredGreeting(chosen);
+      greetingEl.textContent = chosen;
+    }
+
+    function getMoodForDay(date) {
+      const moods = loadMoods();
+      return moods[getDateKey(date)] !== undefined ? moods[getDateKey(date)] : -1;
+    }
+    function setMoodForDay(date, moodIndex) {
+      const moods = loadMoods();
+      moods[getDateKey(date)] = moodIndex;
+      saveMoods(moods);
+    }
+    function getNoteForDay(date) {
+      const notes = loadNotes();
+      return notes[getDateKey(date)] || '';
+    }
+    function setNoteForDay(date, text) {
+      const notes = loadNotes();
+      notes[getDateKey(date)] = text;
+      saveNotes(notes);
+    }
+
+    function addEntry(type, emoji, label) {
+      const logs = loadLogs();
+      logs.unshift({ type, emoji, label, timestamp: Date.now() });
+      if (logs.length > 1000) logs = logs.slice(0, 1000);
+      saveLogs(logs);
+      const today = new Date(); today.setHours(0,0,0,0);
+      if (selectedDate.getTime() !== today.getTime()) {
+        setSelectedDate(today);
+      } else {
+        renderAll();
+      }
+    }
+
+    function setSelectedDate(date) {
+      selectedDate = new Date(date); selectedDate.setHours(0,0,0,0);
+      const yyyy = selectedDate.getFullYear();
+      const mm = String(selectedDate.getMonth()+1).padStart(2,'0');
+      const dd = String(selectedDate.getDate()).padStart(2,'0');
+      hiddenDatePicker.value = `${yyyy}-${mm}-${dd}`;
+      renderAll();
+      scrollToSelectedDay();
+    }
+
+    function changeDay(delta) {
+      const newDate = new Date(selectedDate);
+      newDate.setDate(newDate.getDate() + delta);
+      setSelectedDate(newDate);
+    }
+
+    function renderAll() {
+      updateGreeting();
+      const logs = loadLogs();
+      const today = new Date(); today.setHours(0,0,0,0);
+      const isToday = selectedDate.getTime() === today.getTime();
+      const yesterday = new Date(today); yesterday.setDate(yesterday.getDate()-1);
+      const isYesterday = selectedDate.getTime() === yesterday.getTime();
+
+      dateDisplay.textContent = selectedDate.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' });
+      if(isToday) selectedDayLabel.textContent = 'Today';
+      else if(isYesterday) selectedDayLabel.textContent = 'Yesterday';
+      else selectedDayLabel.textContent = selectedDate.toLocaleDateString(undefined, { weekday:'long' });
+      nextDayBtn.disabled = selectedDate.getTime() >= today.getTime();
+
+      const selectedDayStr = getDateKey(selectedDate);
+      const dayLogs = logs.filter(l => getDateKey(new Date(l.timestamp)) === selectedDayStr);
+      const counts = {};
+      dayLogs.forEach(l => counts[l.type] = (counts[l.type] || 0) + 1);
+      const emojiMap = { feeding:'🤱', diaper:'💧', sleep:'😴', pump:'🍼', medicine:'💊', growth:'📏' };
+      const nameMap = { feeding:'feeds', diaper:'changes', sleep:'naps', pump:'pumps', medicine:'meds', growth:'logs' };
+      let summaryParts = [];
+      for(let t in counts) if(counts[t] > 0 && emojiMap[t]) summaryParts.push(`${emojiMap[t]} ${counts[t]} ${nameMap[t]}`);
+      dailySummary.innerHTML = summaryParts.length ? summaryParts.join(' • ') : 'No entries this day';
+
+      const todayLogs = logs.filter(l => getDateKey(new Date(l.timestamp)) === getDateKey(today));
+      const todayCounts = {};
+      todayLogs.forEach(l => todayCounts[l.type] = (todayCounts[l.type] || 0) + 1);
+      let pillsHtml = '';
+      for(let t in todayCounts) {
+        if(emojiMap[t]) pillsHtml += `<span class="pill">${emojiMap[t]} ${todayCounts[t]} ${nameMap[t]}</span>`;
+      }
+      statsPills.innerHTML = pillsHtml;
+
+      const currentMood = getMoodForDay(selectedDate);
+      moodRow.querySelectorAll('.mood-btn').forEach((btn, idx) => {
+        btn.classList.toggle('selected', idx === currentMood);
+      });
+      noteTextarea.value = getNoteForDay(selectedDate);
+
+      if(!logs.length) {
+        timelineEl.innerHTML = '<div class="empty-message">Your journey starts here.<br>Each tap is a little victory.</div>';
+      } else {
+        const groups = {};
+        logs.forEach(entry => {
+          const d = getDateKey(new Date(entry.timestamp));
+          if(!groups[d]) groups[d] = [];
+          groups[d].push(entry);
+        });
+        const sortedDays = Object.keys(groups).sort((a,b) => new Date(b) - new Date(a));
+        let html = '';
+        sortedDays.forEach(dayKey => {
+          const entries = groups[dayKey];
+          const dayLabel = (() => {
+            if(dayKey === getDateKey(today)) return 'Today';
+            if(dayKey === getDateKey(yesterday)) return 'Yesterday';
+            return new Date(dayKey).toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' });
+          })();
+          html += `<div class="day-divider">${dayLabel}</div>`;
+          entries.forEach(entry => {
+            const time = new Date(entry.timestamp).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+            html += `<div class="log-item"><span class="event"><span>${entry.emoji}</span> ${entry.label}</span><span class="time">${time}</span></div>`;
+          });
+        });
+        timelineEl.innerHTML = html;
+      }
+
+      joinedLineEl.textContent = `🌸 Joined ${formatJoined(getJoinedDate())}`;
+      const bannerDismissed = localStorage.getItem(BANNER_KEY) === getDateKey(new Date());
+      dailyBanner.style.display = bannerDismissed ? 'none' : '';
+    }
+
+    function scrollToSelectedDay() {
+      const target = timelineEl.querySelector('.day-divider');
+      if(target) target.scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+
+    prevDayBtn.addEventListener('click', () => changeDay(-1));
+    nextDayBtn.addEventListener('click', () => changeDay(1));
+    hiddenDatePicker.addEventListener('change', (e) => {
+      if(e.target.value){
+        const [y,m,d] = e.target.value.split('-').map(Number);
+        setSelectedDate(new Date(y, m-1, d));
+      }
+    });
+    document.querySelector('.date-main-wrapper').addEventListener('click', () => {
+      hiddenDatePicker.showPicker ? hiddenDatePicker.showPicker() : hiddenDatePicker.click();
+    });
+
+    document.querySelectorAll('.buttons-grid .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        addEntry(btn.dataset.type, btn.dataset.emoji, btn.dataset.label);
+      });
+    });
+
+    moodRow.querySelectorAll('.mood-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const moodIndex = parseInt(btn.dataset.mood);
+        setMoodForDay(selectedDate, moodIndex);
+        renderAll();
+      });
+    });
+
+    noteTextarea.addEventListener('input', () => {
+      setNoteForDay(selectedDate, noteTextarea.value);
+    });
+
+    bannerClose.addEventListener('click', () => {
+      localStorage.setItem(BANNER_KEY, getDateKey(new Date()));
+      dailyBanner.style.display = 'none';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if(confirm("This will delete all your logs and memories. Are you sure? This cannot be undone 💔")) {
+        localStorage.removeItem(STORAGE);
+        localStorage.removeItem(MOOD_KEY);
+        localStorage.removeItem(NOTES_KEY);
+        setSelectedDate(new Date());
+      }
+    });
+
+    function showOverlay() { overlay.classList.add('show'); sdInp.value = new Date().toISOString().split('T')[0]; }
+    function hideOverlay() { overlay.classList.remove('show'); }
+
+    goBtn.addEventListener('click', () => {
+      const v = sdInp.value; if(!v) return;
+      localStorage.setItem(JOINED_KEY, new Date(v+'T00:00:00').toISOString());
+      hideOverlay();
+      renderAll();
+    });
+    skipBtn.addEventListener('click', () => {
+      if(!localStorage.getItem(JOINED_KEY)) localStorage.setItem(JOINED_KEY, new Date().toISOString());
+      hideOverlay();
+      renderAll();
+    });
+
+    if(!localStorage.getItem(JOINED_KEY)) { showOverlay(); } else { hideOverlay(); }
+    setSelectedDate(new Date());
+  })();
+</script>
+</body>
+</html>
